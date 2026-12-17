@@ -47,31 +47,37 @@ app.get("/api/:img", (req, res) => {
   const imagePath = path.join(__dirname, "../public/file", img); // 根据实际路径更改
   res.sendFile(imagePath);
 });
-//aw3
 const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
 app.post("/upload", upload.single("image"), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ err: "No image provided" });
+  }
+  if (!process.env.AWS_S3_BUCKET) {
+    return res.status(500).json({ err: "S3 bucket is not configured" });
+  }
+
   const params = {
-    Bucket: "fppublicstorage",
+    Bucket: process.env.AWS_S3_BUCKET,
     Key: `images/${Date.now()}_${req.file.originalname}`,
     Body: req.file.buffer,
     ContentType: req.file.mimetype,
-    ACL: "public-read",
   };
 
   try {
-    const data = await s3.uploadFile(params); // 使用 putObject 方法
-    // console.log("Upload Success", data);
-    console.log(data.imageUrl);
+    const data = await s3.uploadFile(params);
     res.json({ message: "Upload successful", imageUrl: data.imageUrl });
-    return data; // 返回数据以便后续使用
   } catch (err) {
     console.error("Error uploading file:", err);
     res.status(500).json({ err: "Failed to upload file" });
   }
 });
-// 启动服务器
-app.listen(port, () => {
-  console.log(`Server is running at http://localhost:${port}`);
-});
+
+if (require.main === module) {
+  app.listen(port, () => {
+    console.log(`Server is running at http://localhost:${port}`);
+  });
+}
+
+module.exports = app;

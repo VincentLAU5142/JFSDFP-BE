@@ -8,7 +8,7 @@ const userSchema = new mongoose.Schema({
   role: { type: String, default: "普通用戶" },
   Creation_time: { type: Date, default: Date.now },
   introduce: { type: String, default: "這位使用者很懒，沒有介紹" },
-  img_path: { type: String, default: "https://fppublicstorage.s3.amazonaws.com/images/1731980939091_blob" },
+  img_path: { type: String, default: () => process.env.DEFAULT_AVATAR_URL },
 });
 
 module.exports = mongoose.model("User", userSchema);
